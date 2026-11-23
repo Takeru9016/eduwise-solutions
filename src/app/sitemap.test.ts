@@ -11,6 +11,7 @@ const { fetch } = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock("@/sanity/lib/client", () => ({ client: { fetch } }));
 
 vi.mock("@/lib/static-sitemap-routes", () => ({
+  COURSE_BROCHURE_LAST_MODIFIED: "2026-11-21T10:21:17Z",
   STATIC_SITEMAP_ROUTES: [
     {
       changeFrequency: "daily",
@@ -211,6 +212,36 @@ describe("sitemap", () => {
     );
     expect(dates.get("https://eduwise.solutions/resources/resource")).toEqual(
       new Date("2025-10-01T10:00:00Z")
+    );
+  });
+
+  it("uses the most recent brochure update only for courses with a brochure", async () => {
+    const updatedAt = "2026-11-21T10:09:29Z";
+    fetch.mockResolvedValueOnce([
+      { hasBrochure: true, slug: "ai-for-business-and-automation", updatedAt },
+      {
+        contentDates: ["2026-11-22T09:30:00Z"],
+        hasBrochure: true,
+        slug: "course-with-new-brochure",
+        updatedAt,
+      },
+      { hasBrochure: false, slug: "course-without-brochure", updatedAt },
+    ]);
+
+    const dates = new Map(
+      (await sitemap()).map(({ url, lastModified }) => [
+        new URL(url).pathname,
+        lastModified,
+      ])
+    );
+    expect(dates.get("/courses/ai-for-business-and-automation")).toEqual(
+      new Date("2026-11-21T10:21:17Z")
+    );
+    expect(dates.get("/courses/course-with-new-brochure")).toEqual(
+      new Date("2026-11-22T09:30:00Z")
+    );
+    expect(dates.get("/courses/course-without-brochure")).toEqual(
+      new Date(updatedAt)
     );
   });
 

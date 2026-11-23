@@ -179,14 +179,12 @@ export const COURSES_NAV_QUERY = `
 `;
 
 // Course Queries
-const COURSE_BROCHURE_PROJECTION = `
-  "brochureUrl": coalesce(brochureFile.asset->url, brochureUrl)
-`;
+const COURSE_BROCHURE_URL = "coalesce(brochureFile.asset->url, brochureUrl)";
 
 export const COURSE_BROCHURE_BY_SLUG_QUERY = `
   *[_type == "course" && slug.current == $slug][0] {
     title,
-    ${COURSE_BROCHURE_PROJECTION}
+    "brochureUrl": ${COURSE_BROCHURE_URL}
   }
 `;
 
@@ -209,7 +207,7 @@ export const COURSE_BY_SLUG_QUERY = `
     overview,
     modules,
     capstone,
-    ${COURSE_BROCHURE_PROJECTION},
+    "brochureUrl": ${COURSE_BROCHURE_URL},
     enrolmentMode,
     counsellingLabel,
     counsellingWhatsAppUrl,
@@ -288,10 +286,12 @@ export const ALL_COURSE_SLUGS_QUERY = `
   *[_type == "course" && defined(slug.current)] {
     "slug": slug.current,
     "updatedAt": _updatedAt,
+    "hasBrochure": coalesce(${COURSE_BROCHURE_URL}, "") != "",
     "contentDates": array::compact([
       heroImage.asset->_updatedAt,
       mentor.image.asset->_updatedAt,
-      certificate.image.asset->_updatedAt
+      certificate.image.asset->_updatedAt,
+      brochureFile.asset->_updatedAt
     ]) + array::compact(coalesce(mentors.profiles[].image.asset->_updatedAt, [])) + *[
       _type in ["placedStudent", "googleReview"] &&
       category->slug.current == ^.slug.current

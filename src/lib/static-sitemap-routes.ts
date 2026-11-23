@@ -12,6 +12,7 @@ export interface StaticSitemapRoute {
 }
 
 interface SourceManifest {
+  courseBrochureLastModified?: string;
   routes: { lastModified?: string; path: string }[];
 }
 
@@ -19,6 +20,9 @@ interface SourceManifest {
 const manifest: SourceManifest = JSON.parse(
   process.env.SITEMAP_SOURCE_MANIFEST ?? '{"routes":[]}'
 );
+
+export const COURSE_BROCHURE_LAST_MODIFIED =
+  manifest.courseBrochureLastModified;
 
 const YEARLY_PATHS = new Set(["/press", "/privacy", "/terms", "/refund"]);
 const PRIMARY_PATHS = new Set(["/courses", "/pricing", "/certifications/aws"]);

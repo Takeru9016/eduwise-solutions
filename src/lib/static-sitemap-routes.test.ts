@@ -155,6 +155,9 @@ describe("static sitemap route discovery", () => {
     expect(
       manifest.routes.some(({ path: route }) => route.startsWith("/studio"))
     ).toBe(false);
+    expect(
+      Number.isFinite(Date.parse(manifest.courseBrochureLastModified ?? ""))
+    ).toBe(true);
   });
   it("includes each static App Router page exactly once", () => {
     const expected = getStaticPageRoutes(appDirectory).sort();

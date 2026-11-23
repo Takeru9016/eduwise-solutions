@@ -6,7 +6,10 @@ import {
   PAGE_CONTENT_TYPES,
   SITEMAP_DOCUMENT_TYPES,
 } from "@/lib/sitemap-content";
-import { STATIC_SITEMAP_ROUTES } from "@/lib/static-sitemap-routes";
+import {
+  COURSE_BROCHURE_LAST_MODIFIED,
+  STATIC_SITEMAP_ROUTES,
+} from "@/lib/static-sitemap-routes";
 import { client } from "@/sanity/lib/client";
 import {
   ALL_COURSE_SLUGS_QUERY,
@@ -27,6 +30,10 @@ interface SlugEntry {
   updatedAt: string;
 }
 
+interface CourseSlugEntry extends SlugEntry {
+  hasBrochure: boolean;
+}
+
 function latest(...values: (string | undefined)[]) {
   const timestamps = values
     .map((value) => (value ? Date.parse(value) : Number.NaN))
@@ -36,7 +43,7 @@ function latest(...values: (string | undefined)[]) {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [courses, posts, resources, updates] = await Promise.all([
-    client.fetch<SlugEntry[]>(ALL_COURSE_SLUGS_QUERY, {}, fetchOptions),
+    client.fetch<CourseSlugEntry[]>(ALL_COURSE_SLUGS_QUERY, {}, fetchOptions),
     client.fetch<SlugEntry[]>(SITEMAP_POSTS_QUERY, {}, fetchOptions),
     client.fetch<SlugEntry[]>(SITEMAP_RESOURCES_QUERY, {}, fetchOptions),
     client.fetch<{ _type: string; updatedAt: string }[]>(
@@ -68,7 +75,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((course) => shouldIncludeInSitemap(`/courses/${course.slug}`))
     .map((course) => ({
       changeFrequency: "weekly",
-      lastModified: latest(course.updatedAt, ...(course.contentDates ?? [])),
+      lastModified: latest(
+        course.updatedAt,
+        course.hasBrochure ? COURSE_BROCHURE_LAST_MODIFIED : undefined,
+        ...(course.contentDates ?? [])
+      ),
       priority: 0.9,
       url: `${SITE_URL}/courses/${course.slug}`,
     }));

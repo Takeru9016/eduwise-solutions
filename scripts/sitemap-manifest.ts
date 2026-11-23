@@ -108,17 +108,25 @@ export function createSitemapManifest(root = process.cwd()) {
 
   try {
     walk(path.join(root, "src/app"));
+    if (routes.some((route) => !route.lastModified)) {
+      console.warn(
+        "[sitemap] Source history unavailable. Static pages without a verified content update date omit lastmod."
+      );
+    }
+    return {
+      courseBrochureLastModified: sourceDate(
+        history.directory,
+        new Set([
+          "src/components/courses/CourseBrochureDownload.tsx",
+          "src/lib/brochure-consent.ts",
+        ]),
+        history.revision
+      ),
+      routes: routes.sort((a, b) => a.path.localeCompare(b.path)),
+    };
   } finally {
     history.cleanup?.();
   }
-  if (routes.some((route) => !route.lastModified)) {
-    console.warn(
-      "[sitemap] Source history unavailable. Static pages without a verified content update date omit lastmod."
-    );
-  }
-  return {
-    routes: routes.sort((a, b) => a.path.localeCompare(b.path)),
-  };
 }
 
 function getModuleReference(statement: ts.Statement, names?: Set<string>) {

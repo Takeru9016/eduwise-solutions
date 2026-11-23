@@ -57,7 +57,6 @@ export function localBusinessJsonLd() {
     email: "contact@eduwise.solutions",
     image: absoluteUrl("/favicon/android-chrome-512x512.png"),
     name: SITE_NAME,
-    priceRange: "₹30,000 - ₹50,000",
     url: SITE_URL,
   };
 }

@@ -22,9 +22,9 @@
 
 ## AI & Data
 
-- [AI for Business & Automation](https://eduwise.solutions/courses/ai-for-business-and-automation): Live, mentor-led training in practical AI tools and workflow automation, with a hands-on capstone. The course page has the curriculum and brochure request form.
 - [Artificial Intelligence & Machine Learning](https://eduwise.solutions/courses/ai-machine-learning-course)
 - [Data Science](https://eduwise.solutions/courses/data-science)
+- [AI for Business and Automation Course](https://eduwise.solutions/courses/ai-for-business-and-automation)
 
 ## Cloud, DevOps & Security
 

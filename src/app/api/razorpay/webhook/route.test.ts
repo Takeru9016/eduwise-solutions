@@ -43,6 +43,8 @@ const whatsappSettings = {
   WHATSAPP_PAYMENT_TEMPLATE: "receipt",
   WHATSAPP_PAYMENT_TEMPLATE_LANGUAGE: "en",
   WHATSAPP_PHONE_NUMBER_ID: "123",
+  WHATSAPP_SALES_TEMPLATE: "new_sale",
+  WHATSAPP_SALES_TEMPLATE_LANGUAGE: "en",
 };
 
 const checkout = {
@@ -141,7 +143,7 @@ describe("Razorpay post-payment fulfillment", () => {
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({
         subject: "Your Eduwise payment receipt",
-        text: expect.stringContaining("https://wa.me/919148774540"),
+        text: expect.stringContaining("https://wa.me/919241532204"),
         to: checkout.email,
       }),
       { idempotencyKey: "edu-learner-pay_123" }
@@ -183,16 +185,42 @@ describe("Razorpay post-payment fulfillment", () => {
     );
   });
 
-  it("sends the optional automatic WhatsApp confirmation once when configured", async () => {
+  it("sends each WhatsApp template to its intended recipient once", async () => {
     for (const [key, value] of Object.entries(whatsappSettings)) {
       vi.stubEnv(key, value);
     }
     expect((await POST(capturedRequest())).status).toBe(200);
     expect((await POST(capturedRequest())).status).toBe(200);
+    expect(fetchProvider).toHaveBeenCalledTimes(2);
+    const messages = fetchProvider.mock.calls.map(([url, request]) => {
+      expect(url).toBe("https://graph.facebook.com/v25.0/123/messages");
+      return JSON.parse(request.body);
+    });
+    expect(messages).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          template: expect.objectContaining({ name: "receipt" }),
+          to: "919000000000",
+        }),
+        expect.objectContaining({
+          template: expect.objectContaining({ name: "new_sale" }),
+          to: "918134047017",
+        }),
+      ])
+    );
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it("still alerts sales when the learner opts out of WhatsApp", async () => {
+    for (const [key, value] of Object.entries(whatsappSettings)) {
+      vi.stubEnv(key, value);
+    }
+    redis.get.mockResolvedValue({ ...checkout, whatsappOptIn: false });
+    expect((await POST(capturedRequest())).status).toBe(200);
     expect(fetchProvider).toHaveBeenCalledExactlyOnceWith(
       "https://graph.facebook.com/v25.0/123/messages",
       expect.objectContaining({
-        body: expect.stringContaining('"to":"919000000000"'),
+        body: expect.stringContaining('"to":"918134047017"'),
       })
     );
     expect(send).toHaveBeenCalledTimes(2);

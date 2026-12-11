@@ -162,7 +162,7 @@ export default function PaymentForm({
 
       const paymentSuccess =
         data.fulfillmentEnabled === true
-          ? "Payment received. We’ll email your receipt and course access details once your enrolment is ready."
+          ? "Payment received. We’ll email your receipt. The Eduwise team will share your course access details once enrolment is complete."
           : `Your payment was successful! Welcome to our ${programName}.`;
 
       // Initialize Razorpay
@@ -379,7 +379,7 @@ export default function PaymentForm({
               onChange={handleWhatsAppOptIn}
               type="checkbox"
             />
-            Send my payment confirmation on WhatsApp
+            Send me payment and course access updates on WhatsApp
           </label>
         )}
 

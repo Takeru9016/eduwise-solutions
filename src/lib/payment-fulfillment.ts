@@ -2,8 +2,9 @@ import { randomUUID } from "node:crypto";
 import { Resend } from "resend";
 import { SITE_FROM_EMAIL } from "@/lib/email-sender";
 import { type Checkout, paymentRedis } from "@/lib/payment-checkout";
+import { isAutomaticWhatsAppConfigured } from "@/lib/payment-fulfillment-config";
 
-const LEARNER_PORTAL = "https://learner.eduwise.solutions/";
+const SUPPORT_WHATSAPP = "https://wa.me/919148774540";
 const REQUEST_TIMEOUT_MS = 8000;
 const LEASE_SECONDS = 90;
 const INR = new Intl.NumberFormat("en-IN", {
@@ -19,38 +20,8 @@ function required(name: string) {
   return value;
 }
 
-async function enroll(checkout: Checkout, paymentId: string) {
-  const url = new URL(required("LMS_ENROLLMENT_URL"));
-  if (url.protocol !== "https:") {
-    throw new Error("LMS enrollment endpoint must use HTTPS");
-  }
-  const response = await fetch(url, {
-    body: JSON.stringify({
-      courseSlug: checkout.courseSlug,
-      email: checkout.email,
-      fullName: checkout.fullName,
-      paymentId,
-    }),
-    headers: {
-      Authorization: `Bearer ${required("LMS_ENROLLMENT_TOKEN")}`,
-      "Content-Type": "application/json",
-      "Idempotency-Key": `eduwise-enrollment-${paymentId}`,
-    },
-    method: "POST",
-    redirect: "error",
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
-  if (
-    response.status !== 200 &&
-    response.status !== 201 &&
-    response.status !== 204
-  ) {
-    throw new Error(`LMS enrollment returned HTTP ${response.status}`);
-  }
-}
-
 async function sendWhatsApp(checkout: Checkout) {
-  if (!checkout.whatsappOptIn) {
+  if (!(checkout.whatsappOptIn && isAutomaticWhatsAppConfigured())) {
     return;
   }
   const params = [
@@ -144,27 +115,31 @@ export async function fulfillPayment(checkout: Checkout, paymentId: string) {
     }
 
     const details = receiptDetails(checkout, paymentId);
+    const nextSteps = checkout.whatsappOptIn
+      ? "We’ll send your course access details by email and WhatsApp once enrolment is complete."
+      : "We’ll send your course access details by email once enrolment is complete.";
+    const learnerWhatsApp = checkout.whatsappOptIn
+      ? `WhatsApp available for this enrolment: https://wa.me/91${checkout.mobile}`
+      : "Send access by email. The learner did not opt in to WhatsApp.";
+
     const results = await Promise.allSettled([
       runStep("whatsapp", () => sendWhatsApp(checkout)),
       runStep("teamEmail", () =>
         sendEmail(
           required("ADMIN_EMAIL"),
-          `New course sale: ${checkout.courseTitle}`,
-          `${details}\nLearner: ${checkout.fullName} <${checkout.email}>`,
+          `Enrolment required: ${checkout.courseTitle}`,
+          `${details}\nLearner: ${checkout.fullName} <${checkout.email}>\nCourse slug: ${checkout.courseSlug}\n\nGrant course access in Nrich Learning and send the learner their sign-in details.\n${learnerWhatsApp}`,
           `edu-team-${paymentId}`
         )
       ),
-      (async () => {
-        await runStep("lms", () => enroll(checkout, paymentId));
-        await runStep("learnerEmail", () =>
-          sendEmail(
-            checkout.email,
-            "Your Eduwise receipt and course access",
-            `Hi ${checkout.fullName},\n\n${details}\n\nYou're enrolled. Sign in to the learner portal using your checkout email:\n${LEARNER_PORTAL}\n\nFor help, email contact@eduwise.solutions.`,
-            `edu-learner-${paymentId}`
-          )
-        );
-      })(),
+      runStep("learnerEmail", () =>
+        sendEmail(
+          checkout.email,
+          "Your Eduwise payment receipt",
+          `Hi ${checkout.fullName},\n\nWe’ve received your payment.\n\n${details}\n\nThe Eduwise team will set up your course access. ${nextSteps}\n\nFor help, email contact@eduwise.solutions or WhatsApp us at ${SUPPORT_WHATSAPP}.`,
+          `edu-learner-${paymentId}`
+        )
+      ),
     ]);
 
     const pending = results.some((result) => result.status === "rejected");

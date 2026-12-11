@@ -47,21 +47,26 @@ declare global {
 
 interface PaymentFormProps {
   amount: number;
+  courseSlug: string;
   onPaymentComplete?: (
     status: "success" | "failure" | "cancelled",
     message: string
   ) => void;
+  paymentFulfillmentEnabled: boolean;
   programName: string;
 }
 
 export default function PaymentForm({
   amount,
+  courseSlug,
+  paymentFulfillmentEnabled,
   programName,
   onPaymentComplete,
 }: PaymentFormProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
   const formToken = useFormToken();
+  const [whatsappOptIn, setWhatsappOptIn] = useState(false);
   const [formData, setFormData] = useState({
     email: "",
     fullName: "",
@@ -124,6 +129,10 @@ export default function PaymentForm({
     }
   };
 
+  const handleWhatsAppOptIn = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setWhatsappOptIn(event.target.checked);
+  };
+
   const handlePayment = async () => {
     if (!validateForm()) {
       return;
@@ -134,7 +143,11 @@ export default function PaymentForm({
 
       // Create order
       const response = await fetch("/api/create-order", {
-        body: JSON.stringify({ amount }),
+        body: JSON.stringify(
+          paymentFulfillmentEnabled
+            ? { ...formData, amount, courseSlug, whatsappOptIn }
+            : { amount }
+        ),
         headers: {
           "Content-Type": "application/json",
         },
@@ -146,6 +159,11 @@ export default function PaymentForm({
       if (!data.order) {
         throw new Error("Failed to create order");
       }
+
+      const paymentSuccess =
+        data.fulfillmentEnabled === true
+          ? "Payment received. We’ll email your receipt and course access details once your enrolment is ready."
+          : `Your payment was successful! Welcome to our ${programName}.`;
 
       // Initialize Razorpay
       const options: RazorpayOptions = {
@@ -175,10 +193,7 @@ export default function PaymentForm({
               await storeUserData(response.razorpay_payment_id);
 
               if (onPaymentComplete) {
-                onPaymentComplete(
-                  "success",
-                  `Your payment was successful! Welcome to our ${programName}.`
-                );
+                onPaymentComplete("success", paymentSuccess);
               }
             } else if (onPaymentComplete) {
               onPaymentComplete(
@@ -356,6 +371,17 @@ export default function PaymentForm({
             <p className="mt-1 text-red-500 text-sm">{errors.mobile}</p>
           )}
         </div>
+
+        {paymentFulfillmentEnabled && (
+          <label className="flex items-center gap-2 text-gray-700 text-sm">
+            <input
+              checked={whatsappOptIn}
+              onChange={handleWhatsAppOptIn}
+              type="checkbox"
+            />
+            Send my payment confirmation on WhatsApp
+          </label>
+        )}
 
         <div className="pt-4">
           <button

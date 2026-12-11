@@ -41,21 +41,14 @@ describe("POST /api/create-order", () => {
     ordersCreateMock.mockReset();
     setMock.mockClear();
     vi.stubEnv("PAYMENT_FULFILLMENT_ENABLED", "true");
-    vi.stubEnv("LMS_ENROLLMENT_URL", "https://enroll.example.com");
     vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://redis.example.com");
     for (const key of [
       "ADMIN_EMAIL",
-      "LMS_ENROLLMENT_TOKEN",
       "RAZORPAY_KEY_ID",
       "RAZORPAY_KEY_SECRET",
       "RAZORPAY_WEBHOOK_SECRET",
       "RESEND_API_KEY",
       "UPSTASH_REDIS_REST_TOKEN",
-      "WHATSAPP_ACCESS_TOKEN",
-      "WHATSAPP_GRAPH_VERSION",
-      "WHATSAPP_PAYMENT_TEMPLATE",
-      "WHATSAPP_PAYMENT_TEMPLATE_LANGUAGE",
-      "WHATSAPP_PHONE_NUMBER_ID",
     ]) {
       vi.stubEnv(key, "test");
     }
@@ -81,7 +74,7 @@ describe("POST /api/create-order", () => {
   });
 
   it("does not create a payable order after activation if a provider is unconfigured", async () => {
-    vi.stubEnv("LMS_ENROLLMENT_TOKEN", "");
+    vi.stubEnv("RESEND_API_KEY", "");
 
     const { POST } = await import("./route");
     const response = await POST(makeRequest(checkout));

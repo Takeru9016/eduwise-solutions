@@ -31,12 +31,13 @@ vi.mock("resend", () => ({
 
 const settings = {
   ADMIN_EMAIL: "team@example.com",
-  LMS_ENROLLMENT_TOKEN: "test-bridge",
-  LMS_ENROLLMENT_URL: "https://enrollment.example.com/",
   RAZORPAY_WEBHOOK_SECRET: "test-secret",
   RESEND_API_KEY: "test-resend",
   UPSTASH_REDIS_REST_TOKEN: "test-redis",
   UPSTASH_REDIS_REST_URL: "https://redis.example.com",
+};
+
+const whatsappSettings = {
   WHATSAPP_ACCESS_TOKEN: "test-whatsapp",
   WHATSAPP_GRAPH_VERSION: "v25.0",
   WHATSAPP_PAYMENT_TEMPLATE: "receipt",
@@ -93,6 +94,9 @@ describe("Razorpay post-payment fulfillment", () => {
     for (const [key, value] of Object.entries(settings)) {
       vi.stubEnv(key, value);
     }
+    for (const key of Object.keys(whatsappSettings)) {
+      vi.stubEnv(key, "");
+    }
     vi.stubGlobal("fetch", fetchProvider);
     const completed: Record<string, string> = {};
     redis.get.mockResolvedValue(checkout);
@@ -129,40 +133,68 @@ describe("Razorpay post-payment fulfillment", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it("grants access and sends both emails plus an opted-in WhatsApp confirmation once", async () => {
+  it("sends a receipt and manual enrolment alert once without LMS or WhatsApp API credentials", async () => {
     expect((await POST(capturedRequest())).status).toBe(200);
     expect((await POST(capturedRequest())).status).toBe(200);
-    expect(fetchProvider).toHaveBeenCalledTimes(2);
-    expect(fetchProvider).toHaveBeenCalledWith(
-      expect.any(URL),
-      expect.objectContaining({
-        headers: expect.objectContaining({
-          "Idempotency-Key": "eduwise-enrollment-pay_123",
-        }),
-      })
-    );
+    expect(fetchProvider).not.toHaveBeenCalled();
     expect(send).toHaveBeenCalledTimes(2);
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({
-        text: expect.stringContaining("https://learner.eduwise.solutions/"),
+        subject: "Your Eduwise payment receipt",
+        text: expect.stringContaining("https://wa.me/919148774540"),
         to: checkout.email,
       }),
       { idempotencyKey: "edu-learner-pay_123" }
     );
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        subject: "Enrolment required: DevOps",
+        text: expect.stringContaining("https://wa.me/919000000000"),
+        to: settings.ADMIN_EMAIL,
+      }),
+      { idempotencyKey: "edu-team-pay_123" }
+    );
   });
 
-  it("retries failed enrollment, waits to send the learner email, and honors WhatsApp opt-out", async () => {
+  it("retries a failed receipt without repeating the team alert or including a WhatsApp link for an opted-out learner", async () => {
     redis.get.mockResolvedValue({ ...checkout, whatsappOptIn: false });
-    fetchProvider.mockResolvedValueOnce(new Response(null, { status: 503 }));
+    send.mockImplementation(async ({ to }) => {
+      if (to === checkout.email) {
+        return { error: { name: "temporary_error" } };
+      }
+      return { error: null };
+    });
     expect((await POST(capturedRequest())).status).toBe(503);
-    expect(send).toHaveBeenCalledTimes(1);
     expect(send).toHaveBeenCalledWith(
-      expect.objectContaining({ to: settings.ADMIN_EMAIL }),
+      expect.objectContaining({
+        text: expect.stringContaining("did not opt in to WhatsApp"),
+        to: settings.ADMIN_EMAIL,
+      }),
       { idempotencyKey: "edu-team-pay_123" }
     );
 
+    send.mockResolvedValue({ error: null });
     expect((await POST(capturedRequest())).status).toBe(200);
-    expect(fetchProvider).toHaveBeenCalledTimes(2);
+    expect(fetchProvider).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalledTimes(3);
+    expect(send).toHaveBeenLastCalledWith(
+      expect.objectContaining({ to: checkout.email }),
+      { idempotencyKey: "edu-learner-pay_123" }
+    );
+  });
+
+  it("sends the optional automatic WhatsApp confirmation once when configured", async () => {
+    for (const [key, value] of Object.entries(whatsappSettings)) {
+      vi.stubEnv(key, value);
+    }
+    expect((await POST(capturedRequest())).status).toBe(200);
+    expect((await POST(capturedRequest())).status).toBe(200);
+    expect(fetchProvider).toHaveBeenCalledExactlyOnceWith(
+      "https://graph.facebook.com/v25.0/123/messages",
+      expect.objectContaining({
+        body: expect.stringContaining('"to":"919000000000"'),
+      })
+    );
     expect(send).toHaveBeenCalledTimes(2);
   });
 

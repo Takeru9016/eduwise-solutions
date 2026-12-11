@@ -20,17 +20,27 @@ record and are acknowledged without automated fulfilment.
 
 - **Learner receipt.** Resend sends the amount, course and payment reference
   after capture. The receipt explains that the Eduwise team will set up
-  access and includes Eduwise’s WhatsApp support link.
+  access and lists Ajay at +91 92415 32204 for WhatsApp learner support.
 - **Team alert and enrolment.** The team inbox receives the course, receipt
   and learner contact details. The team grants access in Nrich Learning,
   emails the sign-in details, and follows up by WhatsApp when the learner
   opted in at checkout. The alert includes a click-to-chat link for those
   learners.
-- **Optional automated WhatsApp confirmation.** Configure all five Meta
-  Cloud API settings in `.env.example` to enable payment confirmations
-  for opted-in learners. The approved utility template accepts three
-  positional body parameters in order — course title, formatted amount,
-  and receipt reference.
+- **WhatsApp payment confirmation.** Use the Meta Phone Number ID for
+  +91 91487 74540. Set the token, Graph API version, approved payment
+  template name and language using the keys in `.env.example`.
+  Learners receive this confirmation when they opted in.
+- **WhatsApp sales alert.** The same Cloud API sender can use a separate
+  approved sales template to alert +91 81340 47017. Configure
+  `WHATSAPP_SALES_TEMPLATE` and `WHATSAPP_SALES_TEMPLATE_LANGUAGE` and
+  ensure the sales number has opted in. The sales alert is independent
+  of the learner’s preference. It includes the course, amount and receipt
+  reference. The team email carries the learner’s contact information.
+
+Both approved templates use three positional body parameters in order
+— course title, formatted amount, and receipt reference. Configure the
+shared sender settings and the template settings for each channel to
+enable that channel. Email delivery works without Meta configuration.
 
 Redis retains per-payment completion markers. The webhook returns 503 when
 a delivery needs retrying. After correcting a persistent provider error,

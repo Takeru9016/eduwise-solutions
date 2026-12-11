@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { Resend } from "resend";
 import { SITE_FROM_EMAIL } from "@/lib/email-sender";
 import { type Checkout, paymentRedis } from "@/lib/payment-checkout";
-import { isAutomaticWhatsAppConfigured } from "@/lib/payment-fulfillment-config";
 
-const SUPPORT_WHATSAPP = "https://wa.me/919148774540";
+const SUPPORT_WHATSAPP = "https://wa.me/919241532204";
+const SALES_WHATSAPP_RECIPIENT = "918134047017";
 const REQUEST_TIMEOUT_MS = 8000;
 const LEASE_SECONDS = 90;
 const INR = new Intl.NumberFormat("en-IN", {
@@ -20,19 +20,23 @@ function required(name: string) {
   return value;
 }
 
-async function sendWhatsApp(checkout: Checkout) {
-  if (!(checkout.whatsappOptIn && isAutomaticWhatsAppConfigured())) {
+async function sendWhatsApp(
+  to: string,
+  template: "PAYMENT" | "SALES",
+  params: string[]
+) {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+  const version = process.env.WHATSAPP_GRAPH_VERSION?.trim();
+  const sender = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+  const name = process.env[`WHATSAPP_${template}_TEMPLATE`]?.trim();
+  const language =
+    process.env[`WHATSAPP_${template}_TEMPLATE_LANGUAGE`]?.trim();
+  if (!(token && version && sender && name && language)) {
     return;
   }
-  const params = [
-    checkout.courseTitle,
-    INR.format(checkout.amount / 100),
-    checkout.receipt,
-  ];
-  const version = encodeURIComponent(required("WHATSAPP_GRAPH_VERSION"));
-  const sender = encodeURIComponent(required("WHATSAPP_PHONE_NUMBER_ID"));
+
   const response = await fetch(
-    `https://graph.facebook.com/${version}/${sender}/messages`,
+    `https://graph.facebook.com/${encodeURIComponent(version)}/${encodeURIComponent(sender)}/messages`,
     {
       body: JSON.stringify({
         messaging_product: "whatsapp",
@@ -46,14 +50,14 @@ async function sendWhatsApp(checkout: Checkout) {
               type: "body",
             },
           ],
-          language: { code: required("WHATSAPP_PAYMENT_TEMPLATE_LANGUAGE") },
-          name: required("WHATSAPP_PAYMENT_TEMPLATE"),
+          language: { code: language },
+          name,
         },
-        to: `91${checkout.mobile}`,
+        to,
         type: "template",
       }),
       headers: {
-        Authorization: `Bearer ${required("WHATSAPP_ACCESS_TOKEN")}`,
+        Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
       method: "POST",
@@ -62,7 +66,9 @@ async function sendWhatsApp(checkout: Checkout) {
     }
   );
   if (!response.ok) {
-    throw new Error(`WhatsApp returned HTTP ${response.status}`);
+    throw new Error(
+      `WhatsApp ${template.toLowerCase()} template returned HTTP ${response.status}`
+    );
   }
 }
 
@@ -122,8 +128,24 @@ export async function fulfillPayment(checkout: Checkout, paymentId: string) {
       ? `WhatsApp available for this enrolment: https://wa.me/91${checkout.mobile}`
       : "Send access by email. The learner did not opt in to WhatsApp.";
 
+    const whatsAppDetails = [
+      checkout.courseTitle,
+      INR.format(checkout.amount / 100),
+      checkout.receipt,
+    ];
     const results = await Promise.allSettled([
-      runStep("whatsapp", () => sendWhatsApp(checkout)),
+      runStep("whatsapp", async () => {
+        if (checkout.whatsappOptIn) {
+          await sendWhatsApp(
+            `91${checkout.mobile}`,
+            "PAYMENT",
+            whatsAppDetails
+          );
+        }
+      }),
+      runStep("salesWhatsApp", () =>
+        sendWhatsApp(SALES_WHATSAPP_RECIPIENT, "SALES", whatsAppDetails)
+      ),
       runStep("teamEmail", () =>
         sendEmail(
           required("ADMIN_EMAIL"),
@@ -136,7 +158,7 @@ export async function fulfillPayment(checkout: Checkout, paymentId: string) {
         sendEmail(
           checkout.email,
           "Your Eduwise payment receipt",
-          `Hi ${checkout.fullName},\n\nWe’ve received your payment.\n\n${details}\n\nThe Eduwise team will set up your course access. ${nextSteps}\n\nFor help, email contact@eduwise.solutions or WhatsApp us at ${SUPPORT_WHATSAPP}.`,
+          `Hi ${checkout.fullName},\n\nWe’ve received your payment.\n\n${details}\n\nThe Eduwise team will set up your course access. ${nextSteps}\n\nFor help, email contact@eduwise.solutions or message Ajay on WhatsApp at ${SUPPORT_WHATSAPP}.`,
           `edu-learner-${paymentId}`
         )
       ),

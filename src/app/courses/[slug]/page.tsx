@@ -4,6 +4,7 @@ import type { Post as BlogPost } from "@/app/blogs/BlogsClient";
 import { Footer, Navbar } from "@/components";
 import CourseTemplate from "@/components/courses/CourseTemplate";
 import { shouldNoIndex } from "@/lib/indexing-policy";
+import { isPaymentFulfillmentEnabled } from "@/lib/payment-fulfillment-config";
 import {
   absoluteUrl,
   breadcrumbJsonLd,
@@ -143,6 +144,7 @@ export default async function CoursePage({ params }: PageProps) {
         blogPosts={blogPosts}
         course={courseDetails}
         hasBrochure={Boolean(brochureUrl)}
+        paymentFulfillmentEnabled={isPaymentFulfillmentEnabled()}
       />
       <Footer />
     </>

@@ -6,12 +6,14 @@ import PaymentForm from "./PaymentForm";
 
 interface PaymentModalProps {
   amount: number;
+  courseSlug: string;
   isOpen: boolean;
   onClose: () => void;
   onPaymentComplete?: (
     status: "success" | "failure" | "cancelled",
     message: string
   ) => void;
+  paymentFulfillmentEnabled: boolean;
   programName: string;
 }
 
@@ -19,6 +21,8 @@ export default function PaymentModal({
   isOpen,
   onClose,
   amount,
+  courseSlug,
+  paymentFulfillmentEnabled,
   programName,
   onPaymentComplete,
 }: PaymentModalProps) {
@@ -53,7 +57,9 @@ export default function PaymentModal({
         <div className="mt-2">
           <PaymentForm
             amount={amount}
+            courseSlug={courseSlug}
             onPaymentComplete={onPaymentComplete}
+            paymentFulfillmentEnabled={paymentFulfillmentEnabled}
             programName={programName}
           />
         </div>

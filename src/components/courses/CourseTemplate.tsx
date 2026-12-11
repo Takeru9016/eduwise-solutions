@@ -300,6 +300,7 @@ interface CourseTemplateProps {
   blogPosts?: BlogPost[];
   course: Omit<CourseContent, "brochureUrl">;
   hasBrochure: boolean;
+  paymentFulfillmentEnabled: boolean;
 }
 
 function MentorProfile({ mentor }: { mentor: CourseMentor }) {
@@ -503,6 +504,7 @@ export default function CourseTemplate({
   blogPosts = [],
   course,
   hasBrochure,
+  paymentFulfillmentEnabled,
 }: CourseTemplateProps) {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [expandedTool, setExpandedTool] = useState<string | null>(null);
@@ -569,12 +571,14 @@ export default function CourseTemplate({
           />
           <PaymentModal
             amount={price}
+            courseSlug={course.slug.current}
             isOpen={isPaymentModalOpen}
             onClose={closePaymentModal}
             onPaymentComplete={(status, message) => {
               setPaymentStatus({ isOpen: true, message, status });
               closePaymentModal();
             }}
+            paymentFulfillmentEnabled={paymentFulfillmentEnabled}
             programName={course.title}
           />
         </>

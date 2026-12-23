@@ -207,7 +207,7 @@ describe("UTM and payment handling", () => {
       custom_utm_campaign: "devops_nov",
       custom_utm_medium: "paid",
       custom_utm_source: "facebook",
-      status: "Won / Enrolled",
+      status: "Paid",
     });
   });
 

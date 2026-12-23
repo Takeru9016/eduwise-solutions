@@ -1,6 +1,6 @@
 /**
  * Server-only check that a Razorpay payment ID is real and paid, used before
- * the CRM marks someone "Won / Enrolled". The payment page reports the ID
+ * the CRM marks someone "Paid". The payment page reports the ID
  * from the browser, so on its own it is only a claim.
  *
  * Fails CLOSED: any error, missing key or unexpected answer returns false,

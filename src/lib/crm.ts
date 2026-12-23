@@ -86,7 +86,7 @@ export interface CrmLeadInput {
   utm?: Utm;
 }
 
-export const ENROLLED_STATUS = "Paid";
+export const PAID_STATUS = "Paid";
 
 const MAX_MESSAGE_LENGTH = 1000;
 const WHITESPACE_PATTERN = /\s+/;
@@ -155,7 +155,7 @@ export async function resolvePaymentClaim(
     return input;
   }
   if (await verify(input.paymentId)) {
-    return { ...input, status: ENROLLED_STATUS };
+    return { ...input, status: PAID_STATUS };
   }
   return { ...input, form: `${input.form} (UNVERIFIED - check Razorpay)` };
 }

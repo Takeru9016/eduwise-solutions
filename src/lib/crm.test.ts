@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { utmSchema } from "@/lib/security/validation";
 import {
   buildCrmLeadPayload,
-  ENROLLED_STATUS,
+  PAID_STATUS,
   mapCourseInterest,
   pushLeadToCrm,
   resolvePaymentClaim,
@@ -198,7 +198,7 @@ describe("UTM and payment handling", () => {
       {
         firstName: "A",
         form: "Website: Course form",
-        status: ENROLLED_STATUS,
+        status: PAID_STATUS,
         utm: { campaign: "devops_nov", medium: "paid", source: "facebook" },
       },
       "web-9"
@@ -217,13 +217,13 @@ describe("UTM and payment handling", () => {
     expect(payload).not.toHaveProperty("status");
   });
 
-  it("marks a verified payment as enrolled and an unverified one as a labelled lead", async () => {
+  it("marks a verified payment as Paid and an unverified one as a labelled lead", async () => {
     const base = { firstName: "A", form: "Website: Payment confirmation" };
     const paid = await resolvePaymentClaim(
       { ...base, paymentId: "pay_ABC123xyz" },
       () => Promise.resolve(true)
     );
-    expect(paid.status).toBe(ENROLLED_STATUS);
+    expect(paid.status).toBe(PAID_STATUS);
     const unpaid = await resolvePaymentClaim(
       { ...base, paymentId: "pay_ABC123xyz" },
       () => Promise.resolve(false)

@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { utmSchema } from "@/lib/security/validation";
 import {
   buildCrmLeadPayload,
-  PAID_STATUS,
   mapCourseInterest,
+  PAID_STATUS,
   pushLeadToCrm,
   resolvePaymentClaim,
 } from "./crm";

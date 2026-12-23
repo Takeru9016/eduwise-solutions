@@ -99,7 +99,7 @@ export async function POST(req: Request) {
         // The payment page (PaymentForm) also posts here after a Razorpay
         // payment, with message "Payment ID: pay_...". The CRM sync checks
         // that ID with Razorpay and, only if paid, records the person as
-        // enrolled instead of a new lead for an associate to cold-call.
+        // "Paid" instead of a new lead for an associate to cold-call.
         form: paymentId
           ? "Website: Payment confirmation"
           : "Website: Contact form",

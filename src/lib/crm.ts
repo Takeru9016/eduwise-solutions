@@ -77,7 +77,7 @@ export interface CrmLeadInput {
   mobile?: string;
   /**
    * Razorpay payment ID claimed by the payment page. Verified with Razorpay
-   * before the lead is marked "Won / Enrolled".
+   * before the lead is marked "Paid".
    */
   paymentId?: string;
   /** Lead status to create the lead with (default: the CRM's default). */
@@ -86,7 +86,7 @@ export interface CrmLeadInput {
   utm?: Utm;
 }
 
-export const ENROLLED_STATUS = "Won / Enrolled";
+export const PAID_STATUS = "Paid";
 
 const MAX_MESSAGE_LENGTH = 1000;
 const WHITESPACE_PATTERN = /\s+/;
@@ -155,7 +155,7 @@ export async function resolvePaymentClaim(
     return input;
   }
   if (await verify(input.paymentId)) {
-    return { ...input, status: ENROLLED_STATUS };
+    return { ...input, status: PAID_STATUS };
   }
   return { ...input, form: `${input.form} (UNVERIFIED - check Razorpay)` };
 }

@@ -25,6 +25,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { TurnstileWidget } from "@/components/ui/turnstile-widget";
 import { CATEGORIES, type CourseCategoryId } from "@/data/courses";
 import { useFormToken } from "@/hooks/useFormToken";
+import { trackMetaLead } from "@/lib/meta-pixel";
 import {
   computeRecommendedCategory,
   QUIZ_QUESTIONS,
@@ -195,6 +196,11 @@ export default function QuizPage({ courses }: QuizPageProps) {
       if (!res.ok) {
         const json = await res.json();
         throw new Error(json.error || "Submission failed");
+      }
+
+      // The API also answers "success" to bots that fill the honeypot.
+      if (!honeypotValue) {
+        trackMetaLead("Course Quiz");
       }
 
       setSubmitStatus("idle");

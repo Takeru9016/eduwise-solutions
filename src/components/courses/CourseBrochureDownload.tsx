@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { TurnstileWidget } from "@/components/ui/turnstile-widget";
 import { useFormToken } from "@/hooks/useFormToken";
 import { BROCHURE_CONTACT_CONSENT } from "@/lib/brochure-consent";
+import { trackMetaLead } from "@/lib/meta-pixel";
 import { HONEYPOT_FIELD_NAME } from "@/lib/security/honeypot";
 import { getLeadUtm } from "@/lib/utm";
 
@@ -91,6 +92,7 @@ export default function CourseBrochureDownload({
         return;
       }
       setDownloadUrl(result.downloadUrl);
+      trackMetaLead("Course Brochure");
     } catch {
       setError(DOWNLOAD_ERROR);
     } finally {

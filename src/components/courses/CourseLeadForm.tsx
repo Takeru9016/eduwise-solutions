@@ -20,6 +20,7 @@ import * as z from "zod";
 import { HoneypotField } from "@/components/ui/honeypot-field";
 import { TurnstileWidget } from "@/components/ui/turnstile-widget";
 import { useFormToken } from "@/hooks/useFormToken";
+import { trackMetaLead } from "@/lib/meta-pixel";
 import { HONEYPOT_FIELD_NAME } from "@/lib/security/honeypot";
 import { getLeadUtm } from "@/lib/utm";
 
@@ -120,7 +121,7 @@ export default function CourseLeadForm({
 
       setStatus("success");
 
-      // Both conversions only fire when the backend confirms this
+      // These conversions only fire when the backend confirms this
       // submission was accepted as a genuine, non-duplicate lead
       // (event_id is only present in that case).
       if (result.event_id) {
@@ -131,6 +132,7 @@ export default function CourseLeadForm({
           { event_id: result.event_id }
         );
         window.lintrk?.("track", { conversion_id: 26_490_044 });
+        trackMetaLead("Course Form", result.event_id);
       }
 
       reset();

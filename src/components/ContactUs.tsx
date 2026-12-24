@@ -34,6 +34,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { TurnstileWidget } from "@/components/ui/turnstile-widget";
 import { useFormToken } from "@/hooks/useFormToken";
 import { useSanityCourses } from "@/hooks/useSanityCourses";
+import { trackMetaLead } from "@/lib/meta-pixel";
 import { HONEYPOT_FIELD_NAME } from "@/lib/security/honeypot";
 import { submitWithRetry } from "@/utils/api";
 import ContactInfo from "./common/ContactInfo";
@@ -162,6 +163,12 @@ export default function ContactUsSection() {
 
       setIsSuccess(true);
       form.reset();
+
+      // The API reports duplicate: false only for a genuine new lead.
+      if (result.duplicate === false) {
+        trackMetaLead("Contact Form");
+      }
+
       setShowDialog(true);
     } catch (error) {
       console.error("Form submission error:", error);

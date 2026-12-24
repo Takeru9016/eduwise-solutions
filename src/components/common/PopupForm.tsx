@@ -19,6 +19,7 @@ import { HoneypotField } from "@/components/ui/honeypot-field";
 import { Input } from "@/components/ui/input";
 import { TurnstileWidget } from "@/components/ui/turnstile-widget";
 import { useFormToken } from "@/hooks/useFormToken";
+import { trackMetaLead } from "@/lib/meta-pixel";
 import { HONEYPOT_FIELD_NAME } from "@/lib/security/honeypot";
 import { submitWithRetry } from "@/utils/api";
 
@@ -119,6 +120,11 @@ export default function PopupForm() {
 
       setIsSuccess(true);
       form.reset();
+
+      // The API reports duplicate: false only for a genuine new lead.
+      if (result.duplicate === false) {
+        trackMetaLead("Popup Form");
+      }
 
       // Fire LinkedIn conversion event
       window.lintrk?.("track", { conversion_id: 26_490_052 });

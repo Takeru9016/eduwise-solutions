@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/select";
 import { TurnstileWidget } from "@/components/ui/turnstile-widget";
 import { useFormToken } from "@/hooks/useFormToken";
+import { trackMetaLead } from "@/lib/meta-pixel";
 import { HONEYPOT_FIELD_NAME } from "@/lib/security/honeypot";
 import { submitWithRetry } from "@/utils/api";
 
@@ -170,6 +171,12 @@ export default function AWSEnquiryForm() {
 
       setIsSuccess(true);
       form.reset();
+
+      // The API reports duplicate: false only for a genuine new lead.
+      if (result.duplicate === false) {
+        trackMetaLead("AWS Enquiry Form");
+      }
+
       setShowDialog(true);
     } catch (error) {
       console.error("Form submission error:", error);

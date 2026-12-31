@@ -2,9 +2,15 @@ import { createClient } from "next-sanity";
 
 import { apiVersion, dataset, projectId } from "../env";
 
-export const client = createClient({
+export const uncachedClient = createClient({
   apiVersion,
   dataset,
   projectId,
-  useCdn: false, // Disabling CDN to allow ISR to fetch fresh data from Sanity
+  useCdn: false,
+});
+
+// Public content reads can use Sanity’s cache independently of the live API quota.
+export const client = uncachedClient.withConfig({
+  perspective: "published",
+  useCdn: true,
 });

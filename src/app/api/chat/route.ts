@@ -4,7 +4,7 @@ import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import { google } from "googleapis";
 import { unstable_cache } from "next/cache";
 import { type NextRequest, NextResponse } from "next/server";
-import { client } from "@/sanity/lib/client";
+import { uncachedClient } from "@/sanity/lib/client";
 import { CHATBOT_KNOWLEDGE_QUERY } from "@/sanity/lib/queries";
 
 interface VectorDocument {
@@ -185,7 +185,7 @@ function cosineSimilarity(a: number[], b: number[]): number {
  */
 const getVectorStore = unstable_cache(
   async (): Promise<VectorDocument[]> => {
-    const knowledge = await client.fetch<ChatbotKnowledge>(
+    const knowledge = await uncachedClient.fetch<ChatbotKnowledge>(
       CHATBOT_KNOWLEDGE_QUERY
     );
     const text = formatKnowledgeBaseText(knowledge);

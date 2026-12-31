@@ -3,7 +3,7 @@
 import type { LiveQueryProviderProps } from "@sanity/preview-kit";
 import { LiveQueryProvider } from "@sanity/preview-kit";
 import { useMemo } from "react";
-import { client } from "./client";
+import { uncachedClient } from "./client";
 
 export default function PreviewProvider({
   children,
@@ -12,7 +12,10 @@ export default function PreviewProvider({
   children: React.ReactNode;
   token: string;
 }) {
-  const clientWithToken = useMemo(() => client.withConfig({ token }), [token]);
+  const clientWithToken = useMemo(
+    () => uncachedClient.withConfig({ token }),
+    [token]
+  );
 
   return (
     // next-sanity and @sanity/preview-kit resolve different (structurally

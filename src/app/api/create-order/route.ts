@@ -11,7 +11,7 @@ import {
   isPaymentFulfillmentEnabled,
   missingPaymentFulfillmentSettings,
 } from "@/lib/payment-fulfillment-config";
-import { client } from "@/sanity/lib/client";
+import { uncachedClient } from "@/sanity/lib/client";
 
 const CHECKOUT_TTL_SECONDS = 90 * 24 * 60 * 60;
 const CHECKOUT_COURSE_QUERY = `*[_type == "course" &&
@@ -61,7 +61,7 @@ async function createTrackedCheckout(body: unknown) {
     );
   }
 
-  const course = await client.fetch<{
+  const course = await uncachedClient.fetch<{
     courseTitle: string;
     price: number;
   } | null>(

@@ -17,7 +17,7 @@ import {
   utmSchema,
 } from "@/lib/security/validation";
 import { SITE_URL } from "@/lib/seo";
-import { client } from "@/sanity/lib/client";
+import { uncachedClient } from "@/sanity/lib/client";
 import { COURSE_BROCHURE_BY_SLUG_QUERY } from "@/sanity/lib/queries";
 
 const GENERIC_ERROR = {
@@ -102,7 +102,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const course = await client.fetch<{
+    const course = await uncachedClient.fetch<{
       brochureUrl: string | null;
       title: string;
     } | null>(COURSE_BROCHURE_BY_SLUG_QUERY, { slug: body.slug });

@@ -8,7 +8,9 @@ const { fetchCourse, recordLead } = vi.hoisted(() => ({
   recordLead: vi.fn(),
 }));
 
-vi.mock("@/sanity/lib/client", () => ({ client: { fetch: fetchCourse } }));
+vi.mock("@/sanity/lib/client", () => ({
+  uncachedClient: { fetch: fetchCourse },
+}));
 vi.mock("@/lib/leads", () => ({ recordLead }));
 
 const SLUG = "ai-for-business-and-automation";

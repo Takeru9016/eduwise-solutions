@@ -4,7 +4,7 @@ const ordersCreateMock = vi.fn();
 const setMock = vi.fn();
 
 vi.mock("@/sanity/lib/client", () => ({
-  client: {
+  uncachedClient: {
     fetch: vi.fn(async () => ({ courseTitle: "DevOps", price: 1500 })),
   },
 }));

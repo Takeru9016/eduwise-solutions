@@ -12,7 +12,7 @@ import {
 } from "@/lib/security/guard";
 import { HONEYPOT_FIELD_NAME } from "@/lib/security/honeypot";
 import { emailSchema, nameSchema } from "@/lib/security/validation";
-import { client } from "@/sanity/lib/client";
+import { uncachedClient } from "@/sanity/lib/client";
 import { LEAD_MAGNET_BY_SLUG_QUERY } from "@/sanity/lib/queries";
 
 interface LeadMagnet {
@@ -86,7 +86,7 @@ export async function POST(req: Request) {
       return NextResponse.json(GENERIC_ERROR, { status: 429 });
     }
 
-    const resource = await client.fetch<LeadMagnet | null>(
+    const resource = await uncachedClient.fetch<LeadMagnet | null>(
       LEAD_MAGNET_BY_SLUG_QUERY,
       { slug: body.slug }
     );
